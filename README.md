@@ -51,7 +51,14 @@ assert(result, reason)
 print(result.distance, result.seconds, result.suggested) -- 100, 6.25, 7.3
 ```
 
-On invalid input, the function returns `nil` and an explanation. See [test.lua](test.lua) for examples and [CONTRIBUTING.md](CONTRIBUTING.md) to run the test suite.
+After a few playtests, compare the estimate with a typical run. The median keeps one slow run from deciding.
+
+```lua
+local runs = assert(Pace.compareRuns(result.seconds, {7.5, 6.5, 7}))
+print(runs.median, runs.delta, runs.count) -- 7, 0.75, 3: players took 0.75 s longer than expected
+```
+
+On invalid input, both functions return `nil` and an explanation. See [test.lua](test.lua) for examples and [CONTRIBUTING.md](CONTRIBUTING.md) to run the test suite.
 
 ## Project status
 

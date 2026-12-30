@@ -145,4 +145,29 @@ test("Suggested tenth is sufficient and minimal across 800 settings", function()
         end
     end
 end)
+test("Measured runs are compared by their median", function()
+    local runs={11,7,9}
+    local odd=assert(Pace.compareRuns(8,runs))
+    near(odd.median,9)
+    near(odd.delta,1)
+    assert(odd.count==3 and runs[1]==11 and runs[2]==7 and runs[3]==9)
+    local even=assert(Pace.compareRuns(8,{6,9,7,8}))
+    near(even.median,7.5)
+    near(even.delta,-0.5)
+    assert(even.count==4)
+    local one=assert(Pace.compareRuns(8,{10}))
+    assert(one.median==10 and one.delta==2 and one.count==1)
+end)
+test("Bad runs or estimates return messages", function()
+    local function refused(estimate, runs)
+        local r,reason=Pace.compareRuns(estimate,runs)
+        assert(not r and type(reason)=="string" and #reason>0)
+    end
+    refused(8,{})
+    refused(8,nil)
+    for _,v in ipairs({0,-1,"9",true,math.huge,0/0}) do
+        refused(8,{7,v,9})
+        refused(v,{7})
+    end
+end)
 print(count.." timing checks passed")

@@ -1464,6 +1464,26 @@ function Pace.example()
     }, {speed = 18, timer = 9, penalty = 1.25, wait = 0, retrace = false}
 end
 
+-- Compares an estimate with the median of measured runs, so that one slow run does not decide.
+-- A positive delta means players took longer than expected. Returns nil and a message for bad input.
+function Pace.compareRuns(estimatedSeconds, samples)
+    if not finite(estimatedSeconds) or estimatedSeconds &lt;= 0 then
+        return nil, "The estimate must be a positive time in seconds."
+    end
+    if type(samples) ~= "table" or #samples == 0 then return nil, "Enter at least one measured run." end
+    local sorted = {}
+    for i = 1, #samples do
+        if not finite(samples[i]) or samples[i] &lt;= 0 then
+            return nil, string.format("Run %d must be a positive time in seconds.", i)
+        end
+        sorted[i] = samples[i]
+    end
+    table.sort(sorted)
+    local low, high = math.floor((#sorted + 1) / 2), math.floor(#sorted / 2) + 1
+    local median = (sorted[low] + sorted[high]) / 2
+    return {median = median, delta = median - estimatedSeconds, count = #sorted}
+end
+
 -- The test runner and ModuleScripts stop here. The plugin never edits Workspace.
 if not plugin then return Pace end
 
