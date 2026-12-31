@@ -270,7 +270,7 @@ local function render()
     root.Size = UDim2.new(1,-32,0,550)
     setMode(direct, not back)
     setMode(retrace, back)
-    local route, opts = {}, {retrace = back}
+    local route, opts, climbs = {}, {retrace = back}, {}
     mode.Text = example and "EXAMPLE" or (#parts..(#parts == 1 and " PART" or " PARTS"))
     if example then
         route = Pace.example()
@@ -279,11 +279,17 @@ local function render()
             if not part:IsDescendantOf(workspace) then
                 return failed("Checkpoint "..i.." left Workspace. Restore it or undo the route.")
             end
-            route[i] = {x = part.Position.X, z = part.Position.Z, name = part.Name}
+            route[i] = {x = part.Position.X, y = part.Position.Y, z = part.Position.Z, name = part.Name}
         end
         if #route < 2 then
             return failed(#route == 0 and "Select one start part and click Add selected part."
                 or "Start added. Select the next part and add it to the route.")
+        end
+        for i = 2, #route do
+            local a,b = route[i-1], route[i]
+            if a.y ~= nil and b.y ~= nil and math.abs(a.x-b.x) <= EPS and math.abs(a.z-b.z) <= EPS and math.abs(a.y-b.y) > EPS then
+                climbs[#climbs+1] = string.format("%s -> %s", a.name, b.name)
+            end
         end
     end
     for key,box in pairs(fields) do
@@ -306,8 +312,14 @@ local function render()
         nextHit.Text = "After one hit  "..signed(r.afterHit).."   /   "..string.format("%.0f",r.maxHits)..(r.maxHits == 1 and " safe hit" or " safe hits")
     end
     suggest.Text = string.format(opts.penalty > 0 and "Timer for one hit   %.1f s" or "Minimum timer   %.1f s",r.suggested)
-    message(example and "Example route. Add a part to start your own. The clock stops at zero."
-        or "Part centers on X/Z. Budget extra time for jumps, turns and moving obstacles.")
+    local note = example and "Example route. Add a part to start your own. The clock stops at zero."
+        or "Part centers on X/Z. Budget extra time for jumps, turns and moving obstacles."
+    local noteColor = dim
+    if #climbs > 0 then
+        note = "Vertical climb (same X/Z): "..table.concat(climbs, ", ")..". Horizontal time is unchanged."
+        noteColor = gold
+    end
+    message(note, noteColor)
     for i,leg in ipairs(r.legs) do
         local view = getSplit(i)
         view.name.Text = string.format("%02d   %s → %s", i, route[leg.from].name, route[leg.to].name)

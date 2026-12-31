@@ -60,9 +60,9 @@ local env=setmetatable({
 local function flush()
     while #delayed>0 do table.remove(delayed,1)() end
 end
-local function part(x,z)
+local function part(x,z,y)
     local obj=instance("BasePart")
-    obj.Position={X=x,Z=z}
+    obj.Position={X=x,Y=y or 0,Z=z}
     obj.Parent=env.workspace
     obj.Name="Pad "..x
     return obj
@@ -124,6 +124,39 @@ assert(b.AncestryChanged:count()==0)
 click("Clear")
 assert(a.AncestryChanged:count()==0)
 show("Mode","0 PARTS")
+
+-- vertical climb warning (issue #3)
+local A = part(0,0,0); A.Name="A"
+local B = part(0,0,8); B.Name="B"
+local C = part(18,0,8); C.Name="C"
+picked={A} click("Add")
+picked={B} click("Add")
+picked={C} click("Add")
+byName.Speed.Text="18"
+byName.Timer.Text="9"
+byName.Penalty.Text="1.25"
+byName.Wait.Text="0"
+show("Total","18.0 studs")
+show("Notice","A -> B")
+show("Notice","Horizontal time is unchanged")
+B.Position={X=9,Y=8,Z=0}
+B:GetPropertyChangedSignal("CFrame"):fire()
+flush()
+local n = byName.Notice.Text
+assert(not n:find("Vertical climb",1,true), "warning should clear: "..n)
+show("Total","18.0 studs")
+
+-- entirely vertical route stays an input error
+click("Clear")
+local V1 = part(0,0,0); V1.Name="V1"
+local V2 = part(0,0,8); V2.Name="V2"
+picked={V1} click("Add")
+picked={V2} click("Add")
+show("Status","NO ESTIMATE")
+show("Notice","distinct X/Z")
+local vn = byName.Notice.Text
+assert(not vn:find("Vertical climb",1,true), "warning must not hide input error: "..vn)
+
 picked={a}
 click("Add")
 click("Demo")
