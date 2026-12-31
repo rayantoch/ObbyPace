@@ -220,12 +220,17 @@ local demo = action("Demo", "Load example", 0.5, 0.5, 427)
 local notice = label(root, "Notice", "", 467, 40, 12, dim)
 notice.TextWrapped = true
 notice.TextTruncate = Enum.TextTruncate.None
-label(root, "Splits", "ROUTE   /   movement time", 516, 18, 12, dim, FB)
+local splitsLabel = label(root, "Splits", "ROUTE   /   leg time", 516, 18, 12, dim, FB)
+splitsLabel.Size = UDim2.new(1,-84,0,18)
+local splitMode = new("TextButton", root, {Name="SplitMode", Text="Show total", Font=FB, TextSize=11,
+    TextColor3=white, BackgroundColor3=tile, BorderSizePixel=0,
+    Position=UDim2.new(1,-80,0,512), Size=UDim2.fromOffset(80,24)})
+round(splitMode, 6)
 local rows = new("Frame", root, {Name = "Legs", BackgroundTransparency = 1,
     Position = UDim2.fromOffset(0,539), Size = UDim2.new(1,0,0,0)})
 
 local parts, watchers, splitViews = {}, {}, {}
-local example, back, changing = true, false, false
+local example, back, changing, showTotal = true, false, false, false
 local function setMode(choice, active)
     choice.BackgroundColor3 = active and white or tile
     choice.TextColor3 = active and ink or white
@@ -253,9 +258,9 @@ end
 local function getSplit(index)
     if splitViews[index] then return splitViews[index] end
     local holder = frame("Split"..index, rows, (index-1)*32, 28, slab)
-    local name = label(holder, "Leg", "", 0,28,12,white,FM,8)
+    local name = label(holder, "Leg"..index, "", 0,28,12,white,FM,8)
     name.Size = UDim2.new(1,-92,0,28)
-    local clock = label(holder, "Seconds", "", 0,28,14,lime,FT,8)
+    local clock = label(holder, "Seconds"..index, "", 0,28,14,lime,FT,8)
     clock.TextXAlignment = Enum.TextXAlignment.Right
     clock.Position = UDim2.new(1,-88,0,0)
     clock.Size = UDim2.fromOffset(80,28)
@@ -311,7 +316,8 @@ local function render()
     for i,leg in ipairs(r.legs) do
         local view = getSplit(i)
         view.name.Text = string.format("%02d   %s → %s", i, route[leg.from].name, route[leg.to].name)
-        view.clock.Text = string.format("%.2f s",leg.seconds)
+        local seconds = showTotal and leg.elapsed or leg.seconds
+        view.clock.Text = string.format("%.2f s", seconds)
         view.holder.Visible = true
     end
     rows.Size = UDim2.new(1,0,0,#r.legs*32)
@@ -378,6 +384,12 @@ end)
 onClick(demo, loadSample)
 onClick(direct, function() back = false render() end)
 onClick(retrace, function() back = true render() end)
+onClick(splitMode, function()
+    showTotal = not showTotal
+    splitMode.Text = showTotal and "Show leg" or "Show total"
+    splitsLabel.Text = showTotal and "ROUTE   /   total time" or "ROUTE   /   leg time"
+    render()
+end)
 for _,box in pairs(fields) do box:GetPropertyChangedSignal("Text"):Connect(render) end
 plugin.Unloading:Connect(function()
     alive = false
