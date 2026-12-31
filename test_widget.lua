@@ -83,8 +83,30 @@ byName.Timer.Text="8"
 show("Status","OUT OF TIME")
 byName.Timer.Text="9,5"
 show("Status","ON TIME")
-byName.Wait.Text="abc"
+
+-- invalid timing field points to field and hides stale results (issue #4)
+byName.Speed.Text="0"
 show("Status","NO ESTIMATE")
+show("Margin","Check speed")
+show("Notice","Speed must be")
+show("Total","")
+byName.Speed.Text="18"
+
+byName.Wait.Text="-1"
+show("Margin","Check wait")
+show("Notice","Total wait must be")
+byName.Wait.Text="0"
+
+byName.Timer.Text="abc"
+show("Margin","Check timer")
+show("Notice","Use a decimal number for Timer")
+byName.Timer.Text="9.5"
+show("Status","ON TIME")
+show("Margin","margin")
+
+click("Demo")
+click("Clear")
+show("Notice","Select one start part")
 click("Demo")
 click("Add")
 show("Notice","exactly one")

@@ -232,7 +232,7 @@ local function setMode(choice, active)
 end
 local function number(text)
     local cleaned = text:match("^%s*(.-)%s*$"):gsub(",", ".")
-    if not cleaned:match("^%d*%.?%d*$") then return nil end
+    if not cleaned:match("^%-?%d*%.?%d*$") or not cleaned:match("%d") then return nil end
     return tonumber(cleaned)
 end
 local function signed(value)
@@ -244,8 +244,10 @@ end
 local function message(text, color)
     notice.Text, notice.TextColor3 = text, color or dim
 end
-local function failed(reason)
-    status.Text, margin.Text, margin.TextColor3 = "NO ESTIMATE", "Check route", dim
+local function failed(reason, fieldName)
+    status.Text = "NO ESTIMATE"
+    margin.Text = fieldName and ("Check "..fieldName:lower()) or "Check route"
+    margin.TextColor3 = dim
     total.Text, nextHit.Text, suggest.Text = "", "", ""
     fill.Size = UDim2.fromScale(0,1)
     message(reason, gold)
@@ -288,8 +290,12 @@ local function render()
     end
     for key,box in pairs(fields) do
         opts[key] = number(box.Text)
-        if not opts[key] then return failed("Use a decimal number for "..box.Name..".") end
+        if opts[key] == nil then return failed("Use a decimal number for "..box.Name..".", box.Name) end
     end
+    if opts.speed < 0.01 or opts.speed > 1e5 then return failed("Speed must be 0.01 to 100,000 studs/s.", "Speed") end
+    if opts.timer <= 0 or opts.timer > 1e6 then return failed("Enter a positive timer up to 1,000,000 s.", "Timer") end
+    if opts.penalty < 0 or opts.penalty > 1e6 then return failed("Hit cost must be 0 to 1,000,000 s.", "Penalty") end
+    if opts.wait < 0 or opts.wait > 1e6 then return failed("Total wait must be 0 to 1,000,000 s.", "Wait") end
     local r, err = Pace.measure(route, opts)
     if not r then return failed(err) end
     local color = ({clear = lime, tight = gold, late = red})[r.status]
