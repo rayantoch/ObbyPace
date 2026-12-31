@@ -133,6 +133,17 @@ test("Estimates do not modify inputs or later results", function()
     pts[2].x=0
     assert(Pace.example()[2].x==37)
 end)
+test("Return trip keeps cumulative movement time and ignores wait", function()
+    local route = {{x=0,z=0,name="Start"},{x=36,z=0,name="End"}}
+    local r = assert(Pace.measure(route, {speed=18,timer=10,wait=2,penalty=0,retrace=true}))
+    assert(#r.legs==2)
+    near(r.legs[1].seconds,2)
+    near(r.legs[1].elapsed,2)
+    near(r.legs[2].seconds,2)
+    near(r.legs[2].elapsed,4)
+    near(r.movement,4)
+    near(r.seconds,6)
+end)
 test("Suggested tenth is sufficient and minimal across 800 settings", function()
     for i=1,800 do
         local o={speed=1+i%67,timer=0.1+i%17,penalty=(i%21)/10,wait=(i%19)/5,retrace=i%2==0}

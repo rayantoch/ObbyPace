@@ -124,6 +124,37 @@ assert(b.AncestryChanged:count()==0)
 click("Clear")
 assert(a.AncestryChanged:count()==0)
 show("Mode","0 PARTS")
+
+-- cumulative time toggle (issue #1)
+click("Demo")
+show("Mode","EXAMPLE")
+click("SplitMode")
+show("Splits","total time")
+show("Seconds1","2.06 s")
+show("Seconds2","8.22 s")
+click("SplitMode")
+show("Splits","leg time")
+show("Seconds1","2.06 s")
+show("Seconds2","6.17 s")
+
+-- return trip cumulative movement time ignores wait
+click("Clear")
+local r1,r2 = part(0,0), part(36,0)
+r1.Name = "Start"
+r2.Name = "End"
+picked={r1} click("Add")
+picked={r2} click("Add")
+byName.Speed.Text="18"
+byName.Wait.Text="2"
+click("Retrace")
+show("Total","6.00 s")
+click("SplitMode")
+show("Seconds1","2.00 s")
+show("Seconds2","4.00 s")
+click("SplitMode") -- back to leg mode
+byName.Wait.Text="0"
+click("Clear")
+
 picked={a}
 click("Add")
 click("Demo")
